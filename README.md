@@ -12,10 +12,11 @@ Application 2 со своего бэкенда получает данные app
 ## Быстрый запуск: всё настроится само
 
 ```bash
-make authentik up
-make app1 up
-make app2 up
+make project-up
 ```
+
+Остановить всё: `make project-down`, данные authentik сохранятся. По отдельности:
+`make authentik up`, `make app1 up`, `make app2 up` и так же с `down`.
 
 Провайдеры, приложения и пользователя создаёт blueprint `authentik/blueprints/two-clients.yaml`.
 Логины, пароли и секреты лежат в `authentik/.env`, админ — `akadmin`.

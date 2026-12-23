@@ -1,4 +1,5 @@
 # Usage: make <app1|app2|authentik> <up|down|logs>   e.g. `make app1 up`
+#        make project-up, make project-down          everything at once
 #        make app1-up                                same thing, hyphenated
 #        make venv                                   local virtualenvs for both apps
 SERVICES := app1 app2 authentik
@@ -9,10 +10,16 @@ DIR_authentik := authentik
 
 SELECTED := $(filter $(SERVICES),$(MAKECMDGOALS))
 
-.PHONY: help venv $(SERVICES) $(ACTIONS) $(foreach s,$(SERVICES),$(addprefix $(s)-,$(ACTIONS)))
+.PHONY: help venv project-up project-down $(SERVICES) $(ACTIONS) $(foreach s,$(SERVICES),$(addprefix $(s)-,$(ACTIONS)))
 
 help:
-	@sed -n '1,3s/^# \{0,1\}//p' Makefile
+	@sed -n '1,4s/^# \{0,1\}//p' Makefile
+
+# Everything at once. authentik starts first and stops last; its data is kept.
+project-up: authentik-up
+	@$(MAKE) --no-print-directory app1-up app2-up
+project-down: app1-down app2-down
+	@$(MAKE) --no-print-directory authentik-down
 
 # `make app1 up`: the service name only selects, the action does the work.
 $(SERVICES):

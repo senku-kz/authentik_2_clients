@@ -30,6 +30,7 @@
 ## Команды
 
 ```bash
+make project-up      # всё сразу; make project-down — остановить всё
 make authentik up    # также down, logs; при первом запуске создаёт authentik/.env
 make app1 up         # также down, logs; можно писать и make app1-up
 make app2 up
