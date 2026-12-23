@@ -1,0 +1,15 @@
+name: two-clients-app2
+
+services:
+  app2:
+    build: .
+    restart: unless-stopped
+    environment:
+      AUTHENTIK_PUBLIC_URL: http://localhost:9000
+      AUTHENTIK_INTERNAL_URL: http://host.docker.internal:9000
+      AUTHENTIK_APP_SLUG: app2
+      AUTHENTIK_CLIENT_ID: app2-client
+      APP1_URL: http://host.docker.internal:8001
+      APP1_CLIENT_ID: app1-client
+    ports:
+      - 127.0.0.1:8002:8000

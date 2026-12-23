@@ -1,0 +1,25 @@
+# Secrets: only .env.example goes to git
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Logs and database dumps
+*.log
+*.sql
+*.dump
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+
+# Personal Claude Code settings
+.claude/settings.local.json

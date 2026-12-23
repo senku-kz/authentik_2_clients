@@ -1,0 +1,105 @@
+# VS Code extension: REST Client (humao.rest-client).
+# Secrets are read from .env, a link to authentik/.env created by `make authentik up`.
+# Run "Login" of an app first: the requests below take the token from its response.
+
+@authentik = http://localhost:9000
+@app1 = http://localhost:8001
+@app2 = http://localhost:8002
+@app1Token = {{loginApp1.response.body.$.access_token}}
+@app2Token = {{loginApp2.response.body.$.access_token}}
+
+############################ Application 1 ############################
+
+### Login to app1
+# @name loginApp1
+POST {{authentik}}/application/o/token/
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password
+&client_id={{$dotenv APP1_CLIENT_ID}}
+&client_secret={{$dotenv APP1_CLIENT_SECRET}}
+&username={{$dotenv DEMO_USERNAME}}
+&password={{$dotenv DEMO_APP_PASSWORD}}
+&scope=openid profile email
+
+### app1: hello
+GET {{app1}}/hello
+Authorization: Bearer {{app1Token}}
+
+### app1: animals
+GET {{app1}}/animals
+Authorization: Bearer {{app1Token}}
+
+### app1: token claims
+GET {{app1}}/me
+Authorization: Bearer {{app1Token}}
+
+### app1 -> app2: expected 502 (invalid_grant), provider app2 does not trust provider app1
+GET {{app1}}/app2-data
+Authorization: Bearer {{app1Token}}
+
+############################ Application 2 ############################
+
+### Login to app2
+# @name loginApp2
+POST {{authentik}}/application/o/token/
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password
+&client_id={{$dotenv APP2_CLIENT_ID}}
+&client_secret={{$dotenv APP2_CLIENT_SECRET}}
+&username={{$dotenv DEMO_USERNAME}}
+&password={{$dotenv DEMO_APP_PASSWORD}}
+&scope=openid profile email
+
+### app2: hello
+GET {{app2}}/hello
+Authorization: Bearer {{app2Token}}
+
+### app2: cars
+GET {{app2}}/cars
+Authorization: Bearer {{app2Token}}
+
+### app2: token claims
+GET {{app2}}/me
+Authorization: Bearer {{app2Token}}
+
+### app2 -> app1: expected 200, app2 exchanges the token itself
+GET {{app2}}/app1-data
+Authorization: Bearer {{app2Token}}
+
+############### Token exchange step by step (what /app1-data does) ###############
+
+### Exchange the app2 token for an app1 token
+# @name exchange
+POST {{authentik}}/application/o/token/
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials
+&client_id={{$dotenv APP1_CLIENT_ID}}
+&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&client_assertion={{app2Token}}
+&scope=openid profile email
+
+### Call app1 with the exchanged token: expected 200
+GET {{app1}}/animals
+Authorization: Bearer {{exchange.response.body.$.access_token}}
+
+### Reverse exchange, app1 token for an app2 token: expected 400 invalid_grant
+POST {{authentik}}/application/o/token/
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials
+&client_id={{$dotenv APP2_CLIENT_ID}}
+&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&client_assertion={{app1Token}}
+&scope=openid profile email
+
+############################ Expected refusals ############################
+
+### No token: expected 401
+GET {{app1}}/hello
+
+### app2 token sent directly to app1: expected 401 Invalid issuer
+GET {{app1}}/hello
+Authorization: Bearer {{app2Token}}
